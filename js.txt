@@ -1,0 +1,89 @@
+(function() {
+  "use strict";
+
+  // ----- 1. 导航栏滚动吸顶 -----
+  const header = document.getElementById('header');
+  const headerWrapper = document.getElementById('headerWrapper');
+  let headerHeight = header.offsetHeight;
+
+  function updateSticky() {
+    if (window.scrollY > 0) {
+      header.classList.add('sticky');
+      headerWrapper.style.height = headerHeight + 'px';
+    } else {
+      header.classList.remove('sticky');
+      headerWrapper.style.height = 'auto';
+    }
+  }
+
+  let ticking = false;
+  window.addEventListener('scroll', function() {
+    if (!ticking) {
+      window.requestAnimationFrame(function() {
+        updateSticky();
+        ticking = false;
+      });
+      ticking = true;
+    }
+  }, { passive: true });
+
+  window.addEventListener('resize', function() {
+    headerHeight = header.offsetHeight;
+    if (header.classList.contains('sticky')) {
+      headerWrapper.style.height = headerHeight + 'px';
+    }
+  });
+
+  updateSticky();
+
+  // ----- 2. 平滑滚动 (导航点击) -----
+  const navLinks = document.querySelectorAll('nav a[href^="#"]');
+  navLinks.forEach(link => {
+    link.addEventListener('click', function(e) {
+      e.preventDefault();
+      const targetId = this.getAttribute('href');
+      if (targetId === '#') return;
+      const targetElement = document.querySelector(targetId);
+      if (targetElement) {
+        targetElement.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      }
+    });
+  });
+
+  // ----- 3. 图片懒加载 -----
+  const lazyImages = document.querySelectorAll('img.lazy');
+
+  if ('IntersectionObserver' in window) {
+    const imageObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const img = entry.target;
+          if (img.dataset.src) {
+            img.src = img.dataset.src;
+            img.classList.remove('lazy');
+            imageObserver.unobserve(img);
+          }
+        }
+      });
+    }, {
+      rootMargin: '0px 0px 200px',
+      threshold: 0.01
+    });
+
+    lazyImages.forEach(img => imageObserver.observe(img));
+  } else {
+    // 降级处理
+    lazyImages.forEach(img => {
+      if (img.dataset.src) img.src = img.dataset.src;
+      img.classList.remove('lazy');
+    });
+  }
+
+  // 触发一次检查
+  window.dispatchEvent(new Event('scroll'));
+
+  console.log('个人响应式页面已加载 ✓ 吸顶✓ 平滑滚动✓ 懒加载✓ 自适应布局✓');
+})();
